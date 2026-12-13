@@ -1,19 +1,13 @@
-# 🎈 Blank app template
+# Maya & Theo — wedding website
 
-A simple Streamlit app template for you to modify!
+An interactive wedding site: an illustrated night garden where guests tap the sky to release
+glowing lanterns, a live countdown, a swipeable love story, the day's schedule, a "how well do
+you know us" quiz, an RSVP card with confetti, travel notes and FAQs.
 
-[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://blank-app-template.streamlit.app/)
+All names, dates and details are sample content. Edit them in `index.html`
+(the `WEDDING` date, `chapters`, `sched`, `Q` and `faqs` arrays in the script, plus the text in the HTML).
 
-### How to run it on your own machine
+## Run it
 
-1. Install the requirements
-
-   ```
-   $ pip install -r requirements.txt
-   ```
-
-2. Run the app
-
-   ```
-   $ streamlit run streamlit_app.py
-   ```
+- **Plain browser:** open `index.html` (or host it on GitHub Pages / Netlify — it's one file).
+- **Streamlit:** `pip install -r requirements.txt && streamlit run streamlit_app.py`
