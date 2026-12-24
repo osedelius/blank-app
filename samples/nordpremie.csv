@@ -1,0 +1,5 @@
+Försäkringstagare;Org.nr;Adress;Postadress;Försäkringsbolag;Försäkringsnummer;Försäkring;Period från;Period till;Premie (SEK);Provision %;Förfallodatum;Fakturanr
+Exempel Bygg AB;559000-0005;Provgatan 1;111 11 Teststad;Nordpremie Försäkring;NP-10021;Företagsförsäkring;2027-01-01;2027-12-31;24 850,00;12;2027-01-31;880123
+Exempel Bygg AB;559000-0005;Provgatan 1;111 11 Teststad;Nordpremie Försäkring;NP-10022;Entreprenadförsäkring;2027-01-01;2027-12-31;13 420,50;12;2027-01-31;880123
+Café Påhittet HB;969700-0009;Fikavägen 7;222 22 Provköping;Nordpremie Försäkring;NP-10090;Restaurangförsäkring;2027-01-01;2027-12-31;9 640,00;10;2027-01-31;880124
+Summa;;;;;;;;;47 910,50;;;
