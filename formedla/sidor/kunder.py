@@ -60,8 +60,10 @@ def _kundkort(anv, k):
         st.session_state.pop("kund_id")
         st.session_state.pop("kundtabell", None)
         st.rerun()
-    a, b = st.columns([4, 1.3], vertical_alignment="bottom")
+    a, c, b = st.columns([3, 1.1, 1.3], vertical_alignment="bottom")
     a.title(k["namn"])
+    if c.button("Prognoser", icon=":material/monitoring:", width="stretch"):
+        ui.oppna_prognos(k["id"])
     if b.button("Ny rådgivning", type="primary", icon=":material/edit_note:", width="stretch"):
         ui.oppna_radgivning(t.ny_radgivning(anv, k["id"]))
     st.caption(" · ".join(x for x in (k["idnr"], k["foretradare"], k["epost"], k["telefon"],

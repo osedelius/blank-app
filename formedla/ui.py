@@ -16,6 +16,16 @@ def oppna_kund(kund_id: int) -> None:
     st.switch_page(SIDOR["kunder"])
 
 
+def oppna_prognos(kund_id: int) -> None:
+    st.session_state["prognos_kund"] = kund_id
+    st.switch_page(SIDOR["prognoser"])
+
+
+def oppna_personal(kund_id: int) -> None:
+    st.session_state["personal_kund"] = kund_id
+    st.switch_page(SIDOR["personal"])
+
+
 def oppna_radgivning(rid: int) -> None:
     st.session_state["rad_id"] = rid
     st.switch_page(SIDOR["radgivning"])
@@ -45,7 +55,7 @@ def tabell(rader: list[dict], kolumner: dict[str, str], pengar=(), key=None, val
     """Visar rader. kolumner: fält -> rubrik. Ger vald rad om valjbar."""
     df = pd.DataFrame([{rubrik: r.get(f) for f, rubrik in kolumner.items()} for r in rader])
     if pengar and rader:  # svensk form i cellen, men kolumnen sorteras som tal
-        df = df.style.format({kolumner[f]: lambda v: "" if pd.isna(v) else regler.kr(int(v)) for f in pengar})
+        df = df.style.format({kolumner[f]: lambda v: "" if pd.isna(v) else regler.kr(int(v)) for f in pengar if f in kolumner})
     mer = {"on_select": "rerun", "selection_mode": "single-row", "key": key} if valjbar else {}
     ut = st.dataframe(df, hide_index=True, width="stretch", placeholder="", **mer)
     if valjbar and ut.selection.rows and ut.selection.rows[0] < len(rader):

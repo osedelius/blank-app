@@ -99,6 +99,29 @@ CREATE TABLE IF NOT EXISTS uppgift (
 CREATE TABLE IF NOT EXISTS dokument (
   id INTEGER PRIMARY KEY, kund_id INTEGER NOT NULL REFERENCES kund(id), namn TEXT NOT NULL,
   kategori TEXT NOT NULL, innehall BLOB NOT NULL, tid TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS anstalld (
+  id INTEGER PRIMARY KEY, kund_id INTEGER NOT NULL REFERENCES kund(id), idnr TEXT NOT NULL, namn TEXT NOT NULL,
+  anstnr TEXT NOT NULL DEFAULT '', kategori TEXT NOT NULL DEFAULT '', fran TEXT, slut TEXT,
+  lon INTEGER, premie INTEGER, grad REAL, UNIQUE (kund_id, idnr));
+CREATE TABLE IF NOT EXISTS personalrapport (
+  id INTEGER PRIMARY KEY, kund_id INTEGER NOT NULL REFERENCES kund(id), dag TEXT NOT NULL, filnamn TEXT NOT NULL,
+  filhash TEXT NOT NULL, tid TEXT NOT NULL, anvandare_id INTEGER NOT NULL REFERENCES anvandare(id),
+  antal INTEGER NOT NULL, fullstandig INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS anstalld_handelse (
+  id INTEGER PRIMARY KEY, anstalld_id INTEGER NOT NULL REFERENCES anstalld(id),
+  rapport_id INTEGER NOT NULL REFERENCES personalrapport(id), typ TEXT NOT NULL, text TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS personalinstallning (
+  kund_id INTEGER PRIMARY KEY REFERENCES kund(id), kolumner TEXT NOT NULL DEFAULT '{}', regel TEXT NOT NULL DEFAULT '{}');
+CREATE TABLE IF NOT EXISTS avstamning (
+  id INTEGER PRIMARY KEY, kund_id INTEGER NOT NULL REFERENCES kund(id), vecka TEXT NOT NULL, tid TEXT NOT NULL,
+  anvandare_id INTEGER NOT NULL REFERENCES anvandare(id), anstallda INTEGER NOT NULL, oppna INTEGER NOT NULL,
+  losta INTEGER NOT NULL, UNIQUE (kund_id, vecka));
+CREATE TABLE IF NOT EXISTS avvikelse (
+  id INTEGER PRIMARY KEY, kund_id INTEGER NOT NULL REFERENCES kund(id), typ TEXT NOT NULL, idnr TEXT NOT NULL,
+  namn TEXT NOT NULL, text TEXT NOT NULL, varde TEXT NOT NULL, forst TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'Öppen' CHECK (status IN ('Öppen','Hos kunden','Hos bolaget','Godkänd')),
+  kommentar TEXT NOT NULL DEFAULT '', lost TEXT);
+CREATE UNIQUE INDEX IF NOT EXISTS ix_avvikelse_oppen ON avvikelse(kund_id, typ, idnr) WHERE lost IS NULL;
 CREATE TABLE IF NOT EXISTS logg (
   id INTEGER PRIMARY KEY, tid TEXT NOT NULL, anvandare_id INTEGER REFERENCES anvandare(id),
   kund_id INTEGER REFERENCES kund(id), typ TEXT NOT NULL, text TEXT NOT NULL);

@@ -11,7 +11,7 @@ import secrets
 import uuid
 from datetime import date, datetime, timedelta, timezone
 
-from . import mislife, provisionsfil, regler, ssek, testbolag, xmlbas
+from . import mislife, prognos, provisionsfil, regler, ssek, testbolag, xmlbas
 from .db import infoga, las, rad, rader, tx
 from .regler import Fel
 
@@ -253,7 +253,8 @@ def registerutdrag(anv, kund_id) -> str:
     """Allt som finns registrerat om en kund, som JSON."""
     with tx() as con:
         ut = {"kund": _kund(con, anv, kund_id)}
-        for t in ("radgivning", "upphandling", "fullmakt", "klagomal", "uppgift", "forsakring"):
+        for t in ("radgivning", "upphandling", "fullmakt", "klagomal", "uppgift", "forsakring", "anstalld", "personalrapport",
+                  "avvikelse"):
             ut[t] = rader(con, f"SELECT * FROM {t} WHERE kund_id = ?", kund_id)
         for t in ("period", "skada"):
             ut[t] = rader(con, f"SELECT t.* FROM {t} t JOIN forsakring f ON f.id = t.forsakring_id "
@@ -265,6 +266,12 @@ def registerutdrag(anv, kund_id) -> str:
             ON f.bolag_id = v.bolag_id AND f.nummer_norm = p.nummer_norm WHERE f.kund_id = ?""", kund_id)
         ut["dokument"] = rader(con, "SELECT id, namn, kategori, tid FROM dokument WHERE kund_id = ?", kund_id)
         ut["logg"] = rader(con, "SELECT tid, typ, text FROM logg WHERE kund_id = ?", kund_id)
+        if ut["kund"]["typ"] == "privat":  # personen kan också vara anställd hos en företagskund
+            ut["anstalld"] = rader(con, "SELECT a.*, k.namn arbetsgivare FROM anstalld a JOIN kund k ON k.id = a.kund_id "
+                                        "WHERE a.idnr = ?", ut["kund"]["idnr"])
+            ut["anstalld_handelse"] = rader(con, "SELECT h.typ, h.text FROM anstalld_handelse h JOIN anstalld a "
+                                                 "ON a.id = h.anstalld_id WHERE a.idnr = ?", ut["kund"]["idnr"])
+            ut["avvikelse"] = rader(con, "SELECT * FROM avvikelse WHERE idnr = ?", ut["kund"]["idnr"])
         _logg(con, anv, "Kund", "Hämtade registerutdrag", kund_id)
     return json.dumps(ut, ensure_ascii=False, indent=2)
 
@@ -1012,7 +1019,11 @@ def las_in_mis(anv, xml: bytes, skapa_kunder=False, skarpt=False, bara: set[str]
                     dag = min(m["informationsdag"] or idag(), idag())
                     detaljer = {"uppdaterad": dag, "produkt": m["beskrivning"], "pantsatt": m["pantsatt"],
                                 "premiestatus": m["premiestatus"], "moment": m["moment"],
-                                "forsakrad": (m["forsakrad"] or {}).get("namn", "")}
+                                "forsakrad": (m["forsakrad"] or {}).get("namn", ""),
+                                "tagare_idnr": (m["tagare"] or {}).get("idnr") or "",
+                                "forsakrad_idnr": (m["forsakrad"] or {}).get("idnr") or "",
+                                "fodd": (m["forsakrad"] or {}).get("fodd") or "", "arspremie": m["arspremie"],
+                                "varningar": m["varningar"]}
                     if not f:
                         _ny_forsakring(con, anv, kand["id"], b["id"], m["nummer"], m["gren"],
                                        min(m["fran"] or dag, dag), None, m["arspremie"] or 0, 0, 12,
@@ -1162,6 +1173,40 @@ def bestand_csv(anv, rader_: list[dict]) -> bytes:
     return ut.getvalue().encode("utf-8-sig")
 
 
+# --- Prognoser -------------------------------------------------------------------------
+def prognosunderlag(anv, kund_id, person: str | None = None) -> dict:
+    """Försäkringar till prognoserna. Ett företag har flera försäkrade, och då väljs en av dem med 'person'.
+
+    En persons försäkringar kan ligga både på personen och på arbetsgivaren. Bara egna kunder kommer med.
+    """
+    k = kund(anv, kund_id)
+    egna = forsakringar(anv, kund_id)
+    alla = {f["id"]: f for f in [*forsakringar(anv), *egna]}.values()
+
+    def nr(f):
+        return f["detaljer"].get("forsakrad_idnr", "")
+
+    if k["typ"] == "privat":
+        personer = {k["idnr"]: k["namn"]}
+        person = k["idnr"]
+    else:
+        personer = dict(sorted(((nr(f), f["detaljer"]["forsakrad"]) for f in egna if nr(f)), key=lambda x: x[1]))
+        person = person if person in personer else next(iter(personer), None)
+    valda = [f for f in alla if person and (nr(f) == person or (
+        k["typ"] == "privat" and f["kund_id"] == kund_id and not nr(f)))]
+    privat = kund_id if k["typ"] == "privat" else next((x["id"] for x in kunder(anv) if x["idnr"] == person), None)
+    profil = kund(anv, privat)["profil"] if privat else {}
+    if k["typ"] == "foretag" and person:
+        with las() as con:
+            a = rad(con, "SELECT lon FROM anstalld WHERE kund_id = ? AND idnr = ?", kund_id, person)
+        if a and a["lon"]:
+            profil = profil | {"inkomst": a["lon"] * 12 // 100}
+    fodd = next((f["detaljer"]["fodd"] for f in valda if f["detaljer"].get("fodd")), None)
+    return {"kund": k, "personer": personer, "person": person, "profil": profil,
+            "fodd": prognos.fodd(person, fodd) if person else None, "forsakringar": valda, "egna": egna,
+            "andras": [f for f in egna if k["typ"] == "privat" and nr(f) not in ("", person)]}
+
+
 # --- Att göra --------------------------------------------------------------------------
 def att_gora(anv) -> list[dict]:
     """Allt som kräver handling, sorterat på datum. Räknas fram från registret varje gång."""
@@ -1206,4 +1251,6 @@ def att_gora(anv) -> list[dict]:
         for u in rader(con, "SELECT u.*, k.namn kund FROM uppgift u LEFT JOIN kund k ON k.id = u.kund_id "
                             "WHERE u.klar IS NULL AND u.ansvarig_id = ?", anv["id"]):
             lagg("Uppgift", u["senast"], u["text"], u["kund_id"], u["kund"] or "", uppgift_id=u["id"])
+    from . import avstamning
+    ut += avstamning.att_gora(anv)
     return sorted(ut, key=lambda x: (x["senast"], x["typ"]))

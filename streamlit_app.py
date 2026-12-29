@@ -4,8 +4,8 @@ from functools import partial
 
 import streamlit as st
 
-from formedla import demo, regler, tjanst as t, ui
-from formedla.sidor import administration, byran, idag, kunder, offerter, provision, radgivning
+from formedla import avstamning, demo, regler, tjanst as t, ui
+from formedla.sidor import administration, byran, idag, kunder, offerter, personal, prognos, provision, radgivning
 
 INAKTIV_SEKUNDER = 60 * 60
 
@@ -69,11 +69,16 @@ def main():
         st.session_state.clear()
         return inloggning(byra)
     st.session_state["aktiv"] = time.time()
+    if st.session_state.get("avstamd") != avstamning.vecka():  # en gång per vecka och inloggning
+        avstamning.veckans(anv)
+        st.session_state["avstamd"] = avstamning.vecka()
 
     for nyckel, modul, namn, ikon in [
         ("idag", idag, "Att göra", "checklist"), ("kunder", kunder, "Kunder", "group"),
-        ("radgivning", radgivning, "Rådgivning", "edit_note"), ("offerter", offerter, "Offerter", "compare_arrows"),
+        ("radgivning", radgivning, "Rådgivning", "edit_note"),
+        ("prognoser", prognos, "Prognoser", "monitoring"), ("offerter", offerter, "Offerter", "compare_arrows"),
         ("administration", administration, "Administration", "folder_managed"),
+        ("personal", personal, "Personal", "badge"),
         ("provision", provision, "Provision", "payments"), ("byran", byran, "Byrån", "apartment"),
     ]:
         ui.SIDOR[nyckel] = st.Page(partial(modul.visa, anv), title=namn, icon=f":material/{ikon}:", url_path=nyckel,

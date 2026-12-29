@@ -1,10 +1,12 @@
 """MIS Life 2.0 (S4I): läser beståndsfiler och skapar kundfrågor.
 
+Förmåner, försäkringsbelopp och innehav läses till prognoserna i prognos.py. Koderna följer S4I:s detaljbeskrivning.
+
 Diagnoser, pågående försäkringsfall och löneuppgifter läses medvetet inte in. Systemet behöver dem inte.
 """
 import uuid
 from datetime import datetime
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from lxml import etree
 
@@ -47,33 +49,114 @@ def _part(el) -> dict | None:
     namn = _t(el, "personnamn") or _t(el, "organisationsnamn") or " ".join(
         x for x in (_t(el, "fornamn"), _t(el, "efternamn")) if x)
     org = _t(el, "organisationsnummer")
-    return {"idnr": fran_mis(org or _t(el, "personnummer")), "namn": namn or "Saknas",
+    return {"idnr": fran_mis(org or _t(el, "personnummer")), "fodd": _t(el, "fodelsedatum"), "namn": namn or "Saknas",
             "typ": "foretag" if org else "privat"}
 
 
-def _kapital(m, varningar: set) -> int:
-    """Momentets värde. Totalt innehav går före enskilda innehav, som annars skulle räknas dubbelt."""
-    summa = 0
-    for k in _alla(m, "kapital"):
-        def belopp(el, falt):
-            v = _t(el, falt)
-            if v is None:
-                return None
-            if (_t(el, "valuta") or "SEK").upper() != "SEK":
-                varningar.add("Kapital i annan valuta än kronor räknas inte med")
-                return 0
-            return _ore(v)
+def _sant(el, vag: str) -> bool:
+    return _t(el, vag) in ("true", "1")
 
-        for el, falt in [(k.find("m:individuellForvaltning/m:totaltInnehav", _N), "totaltAktuelltInnehav"),
-                         (k.find("m:traditionellForvaltning/m:retrospektivreserv", _N), "retrospektivreserv"),
-                         (k.find("m:traditionellForvaltning/m:teknisktAterkopsvarde", _N), "teknisktAterkopsvarde")]:
-            v = belopp(el, falt) if el is not None else None
-            if v is not None:
-                summa += v
+
+def _tal(text) -> int | None:
+    try:
+        return int(Decimal(text))
+    except (InvalidOperation, TypeError, ValueError, OverflowError):
+        return None
+
+
+def _procent(text) -> float | None:
+    try:
+        v = Decimal((text or "").replace("%", "").replace(",", ".").strip())
+        return float(v) if v.is_finite() else None
+    except InvalidOperation:
+        return None
+
+
+def _pengar(el, falt: str, varningar: set) -> int | None:
+    """Belopp i öre. Andra valutor än kronor räknas inte om."""
+    v = _t(el, falt)
+    if v is None:
+        return None
+    if (_t(el, "valuta") or "SEK").upper() != "SEK":
+        varningar.add("Belopp i annan valuta än kronor räknas inte med")
+        return None
+    return _ore(v)
+
+
+def _kapital(m, varningar: set) -> list[dict]:
+    """Momentets kapital. Totalt innehav går före enskilda innehav, som annars skulle räknas dubbelt."""
+    ut = []
+    for k in _alla(m, "kapital"):
+        innehav = [{"namn": _t(i, "namn") or _t(i, "bolagsspecifikProdukt/bolagsspecifikBeskrivning") or "Namn saknas",
+                    "typ": _t(i, "innehavstyp") or "", "isin": _t(i, "isin") or "", "antal": _t(i, "antal") or "",
+                    "varde": _pengar(i, "varde", varningar), "anskaffning": _pengar(i, "anskaffningsvarde", varningar),
+                    "avgift": _procent(_t(i, "forvaltningsavgiftIProcent")),
+                    "premieandel": _procent(_t(i, "framtidaPremieandelIProcent")), "datum": _t(i, "datum") or ""}
+                   for i in _alla(k, "individuellForvaltning/innehav")]
+        belopp, datum = None, ""
+        for vag, falt in [("individuellForvaltning/totaltInnehav", "totaltAktuelltInnehav"),
+                          ("traditionellForvaltning/retrospektivreserv", "retrospektivreserv"),
+                          ("traditionellForvaltning/teknisktAterkopsvarde", "teknisktAterkopsvarde")]:
+            el = next(iter(_alla(k, vag)), None)
+            if el is not None and _t(el, falt) is not None:
+                belopp, datum = _pengar(el, falt, varningar) or 0, _t(el, "datum") or ""
                 break
-        else:
-            summa += sum(belopp(i, "varde") or 0 for i in _alla(k, "individuellForvaltning/innehav"))
-    return summa
+        if belopp is None:
+            belopp = sum(i["varde"] or 0 for i in innehav)
+        fl = k.find("m:flyttbarhet/m:flyttbartBelopp", _N)
+        flyttbart = None
+        if fl is not None:
+            flyttbart = belopp if _sant(fl, "helaKapitaletArFlyttbart") else _pengar(fl, "flyttbartBelopp", varningar)
+        ut.append({"forvaltning": _t(k, "forvaltningstyp") or "", "belopp": belopp, "datum": datum,
+                   "flyttbart": flyttbart, "innehav": innehav})
+    return ut
+
+
+def _tid(el, falt: str, enhet: str, standard: str | None = None) -> dict | None:
+    n, e = _tal(_t(el, falt)), _t(el, enhet) or standard
+    return {"n": n, "enhet": e} if n is not None and e in ("Dagar", "Månader") else None
+
+
+def _formaner(m, varningar: set) -> list[dict]:
+    """Pensionsförmåner så som bolaget har räknat fram dem."""
+    return [{
+        "namn": _t(f, "namn") or "", "engang": _t(f, "utbetalningstyp") == "Engång",
+        "termin": _tal(_t(f, "utbetalningstermin")), "start": _t(f, "utbetalningstidpunkt/zTidpunkt"),
+        "alder": _tal(_t(f, "utbetalningstidpunkt/utbetalningsalder")),
+        "fast": _sant(f, "utbetalningstidpunkt/arFast") or any(_sant(p, "arFast") for p in _alla(f, "utbetalningsperiod")),
+        "perioder": [{
+            "typ": _t(p, "utbetalningstidstyp") or "",
+            "tid": _tid(p, "utbetalningstid", "enhetForUtbetalningstid"),
+            "forskjuten": _tid(p, "periodstartRelativtZ", "enhetForUtbetalningstid"),
+            "belopp": [{"typ": _t(b, "formanstyp") or "", "belopp": _pengar(b, "belopp", varningar),
+                        "garanterat": _pengar(b, "garanteradDelAvBelopp", varningar)}
+                       for b in _alla(p, "belopp") if not _sant(b, "beloppEjBerakningsbart")]}
+            for p in _alla(f, "utbetalningsperiod")]} for f in _alla(m, "forman")]
+
+
+def _forsakringsbelopp(m, varningar: set) -> list[dict]:
+    """Belopp vid sjukdom, dödsfall och liknande, med karens och åldersvillkor."""
+    ut = []
+    for f in _alla(m, "forsakringsbelopp"):
+        tider = []
+        for u in _alla(f, "utbetalningstid"):
+            b = u.find("m:belopp", _N)
+            b = etree.Element("tom") if b is None else b
+            tider.append({
+                "typ": _t(u, "utbetalningstidstyp") or "", "tid": _tid(u, "utbetalningstid", "enhetForUtbetalningstid"),
+                "karens": "R" if (_t(u, "karenstid") or "").upper() == "R"
+                          else _tid(u, "karenstid", "enhetForKarenstid", "Dagar"),
+                "karens_okand": _t(u, "karenstid") is not None and _t(u, "karenstid").upper() != "R"
+                                and _tid(u, "karenstid", "enhetForKarenstid", "Dagar") is None,
+                "belopp": _pengar(b, "belopp", varningar), "basbelopp": _t(b, "beloppAngivetIBasbelopp"),
+                "basbeloppstyp": _t(b, "typAvBasbelopp") or "", "grundbelopp": _sant(b, "arGrundbelopp"),
+                "utan_premie": _sant(b, "medAvbrutenPremieinbetalning"),
+                "ej_nedtrappat": _t(b, "nedtrappningshantering") == "Ej nedtrappat"})
+        ut.append({"typ": _t(f, "typAvForsakringsbelopp") or "", "utbetalning": _t(f, "utbetalningstyp") or "",
+                   "termin": _tal(_t(f, "utbetalningstermin")), "tider": tider,
+                   "villkor": [{"typ": _t(v, "typAvAldersvillkor") or "", "alder": _tal(_t(v, "alder")),
+                                "datum": _t(v, "datum")} for v in _alla(f, "alderOchTidpunktsvillkor")]})
+    return ut
 
 
 def _arspremie(f, varningar: set) -> int | None:
@@ -133,10 +216,22 @@ def las_bestand(xml: bytes) -> dict:
         tagare = _part(tagare)
         moment = []
         for m in _alla(f, "moment"):
+            kapital = _kapital(m, varningar)
             moment.append({
+                "id": _t(m, "id") or f"nr{len(moment) + 1}",
                 "namn": _t(m, "namn") or _t(m, "beskrivning") or "", "handelse": _t(m, "typAvForsakringshandelse") or "",
                 "status": _t(m, "status") or "", "teckningstyp": _t(m, "teckningstyp") or "",
-                "skatt": _t(m, "skattekategori") or "", "kapital": _kapital(m, varningar),
+                "skatt": _t(m, "skattekategori") or "", "kapital": sum(k["belopp"] for k in kapital),
+                "kapitaldelar": kapital, "formaner": _formaner(m, varningar),
+                "belopp": _forsakringsbelopp(m, varningar),
+                "skydd": [{"moment": _t(a, "aterbetalningsskyddForMomentid") or "",
+                           "andel": _procent(_t(a, "delAvForsakringskapitalIProcent")),
+                           "eget": _sant(a, "beskrivenSomEgetForsakringsbelopp")} for a in _alla(m, "aterbetalningsskydd")],
+                "slutdatum": _t(m, "slutdatum"), "samordning": _sant(m, "endastSamordningsmoment"),
+                "huvudforsakrad": _t(m, "parter/forsakradPaMoment/momentTackerHuvudforsakrad") not in ("false", "0"),
+                "formansbestamd": (_t(m, "premiebestamdEllerFormansbestamd") or "").lower().startswith("förmån"),
+                "premiebefrielse": m.find("m:premiebefrielse", _N) is not None,
+                "loneskatt": _sant(m, "beloppAngivnaInklusiveLoneskatt"),
                 "forvaltning": ", ".join(sorted({x for k in _alla(m, "kapital") if (x := _t(k, "forvaltningstyp"))})),
                 "aterbetalningsskydd": m.find("m:aterbetalningsskydd", _N) is not None,
                 "formanstagare": _t(m, "parter/formanstagarforordnande/formanstagarkod") or

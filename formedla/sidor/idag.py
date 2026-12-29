@@ -42,6 +42,9 @@ def visa(anv):
                 elif x.get("radgivning_id"):
                     if k.button("Öppna", key=nyckel, width="stretch"):
                         ui.oppna_radgivning(x["radgivning_id"])
+                elif x.get("personal"):
+                    if k.button("Öppna", key=nyckel, width="stretch"):
+                        ui.oppna_personal(x["kund_id"])
                 elif k.button("Öppna kund", key=nyckel, width="stretch"):
                     ui.oppna_kund(x["kund_id"])
 
