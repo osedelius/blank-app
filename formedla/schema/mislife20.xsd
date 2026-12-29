@@ -1,0 +1,1405 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- MisLife 2.0 Release: 1.2.5 2026-09-04 -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="http://www.mis.sfm.se/mis20/1.2" targetNamespace="http://www.mis.sfm.se/mis20/1.2" elementFormDefault="qualified">
+	<!--4-->
+	<xs:simpleType name="formatVerksamhetsDatum">
+		<xs:annotation>
+			<xs:documentation>Formatering av datum inom verksamheten. Anges utan klockslag.</xs:documentation>
+		</xs:annotation>
+		<xs:restriction base="xs:token">
+			<xs:pattern value="\d{4}-\d{2}-\d{2}"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="formatTeknisktDatum">
+		<xs:annotation>
+			<xs:documentation>Formatering av teknisk tidsstämpel.</xs:documentation>
+		</xs:annotation>
+		<xs:restriction base="xs:token">
+			<xs:pattern value="\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="formatHuvudforfalloDatum">
+		<xs:annotation>
+			<xs:documentation>Formatering av huvudförfallo datum som anges med månad och dag, mm-dd</xs:documentation>
+		</xs:annotation>
+		<xs:restriction base="xs:token">
+			<xs:pattern value="(0[1-9]|1[012])-(0[1-9]|[12]\d|3[01])"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="formatMislifeVersion">
+		<xs:annotation>
+			<xs:documentation>Formatering av mislifeversions-konstant.</xs:documentation>
+		</xs:annotation>
+		<xs:restriction base="xs:token">
+			<xs:pattern value="mislife\d{2,3}"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="formatText">
+		<xs:restriction base="xs:string"/>
+	</xs:simpleType>
+	<xs:simpleType name="formatUUID">
+		<xs:annotation>
+			<xs:documentation>Formatering av Universally unique identifier.</xs:documentation>
+		</xs:annotation>
+		<xs:restriction base="xs:token">
+			<xs:pattern value="[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="formatValutaIsoKod">
+		<xs:annotation>
+			<xs:documentation>Formatering av valutors iso-kod.</xs:documentation>
+		</xs:annotation>
+		<xs:restriction base="xs:token">
+			<xs:pattern value="[a-zA-Z]{3,3}"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="formatOrgPnr">
+		<xs:annotation>
+			<xs:documentation>Formatering av organisations- och person-nummer.</xs:documentation>
+		</xs:annotation>
+		<xs:restriction base="xs:token">
+			<xs:pattern value="\d{8}-\d{4}"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<!--
+	Grupp
+-->
+	<xs:group name="gruppOrganisationsInformation">
+		<xs:annotation>
+			<xs:documentation>Formatering av organisationsuppgifter, dock inte något krav att det måste finnas namn eller nummer.</xs:documentation>
+		</xs:annotation>
+		<xs:sequence>
+			<xs:element name="organisationsnummer" type="formatOrgPnr" minOccurs="0"/>
+			<xs:element name="organisationsnamn" type="formatText" minOccurs="0"/>
+		</xs:sequence>
+	</xs:group>
+	<xs:group name="gruppOrganisationMin">
+		<xs:sequence>
+			<xs:element name="organisationsnummer" type="formatOrgPnr"/>
+			<xs:element name="svensktOrganisationsnummerSaknas" type="xs:boolean" minOccurs="0" />
+			<xs:element name="alternativtOrganisationsnummer" type="formatText" minOccurs="0"/>
+			<xs:element name="namn" type="formatText" minOccurs="0"/>
+		</xs:sequence>
+	</xs:group>
+	<xs:group name="gruppOrganisation">
+		<xs:sequence>
+			<xs:element name="organisationsnummer" type="formatOrgPnr"/>
+			<xs:element name="svensktOrganisationsnummerSaknas" type="xs:boolean" minOccurs="0" />
+			<xs:element name="alternativtOrganisationsnummer" type="formatText" minOccurs="0"/>
+			<xs:element name="organisationsnamn" type="formatText" minOccurs="0"/>
+		</xs:sequence>
+	</xs:group>
+	<xs:group name="gruppPerson">
+		<xs:sequence>
+			<xs:choice>
+				<xs:sequence>
+					<xs:element name="personnummer" type="formatOrgPnr"/>
+					<xs:element name="svensktIdentifikationsnummerSaknas" type="xs:boolean" minOccurs="0" />
+					<xs:element name="alternativtIdentifikationsnummer" type="formatText" minOccurs="0" />
+					<xs:choice>
+						<xs:element name="personnamn" type="formatText"/>
+						<xs:sequence>
+							<xs:element name="fornamn" type="formatText"/>
+							<xs:element name="efternamn" type="formatText"/>
+						</xs:sequence>
+					</xs:choice>
+					<xs:element name="fodelsedatum" type="formatVerksamhetsDatum" minOccurs="0"/>
+				</xs:sequence>
+			</xs:choice>
+		</xs:sequence>
+	</xs:group>
+	<xs:group name="gruppPremie">
+		<xs:sequence>
+			<xs:element name="arNetto" type="xs:boolean" minOccurs="0"/>
+			<xs:element name="alternativLosning" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="frilagdPremie" type="xs:decimal" minOccurs="0"/>
+						<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0" maxOccurs="unbounded"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="finansieringIEgenRegi" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="tekniskPremie" type="xs:decimal" minOccurs="0"/>
+						<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0" maxOccurs="unbounded"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="kollektivFinansiering" minOccurs="0" maxOccurs="unbounded">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="belopp" type="xs:decimal" minOccurs="0"/>
+						<xs:element name="typAvKollektivFinansiering" type="formatText" minOccurs="0"/>
+						<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0" maxOccurs="unbounded"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="premiedel" minOccurs="0" maxOccurs="unbounded">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="premiedelkod" type="formatText" minOccurs="0"/>
+						<xs:element name="premiedelbeskrivning" type="formatText" minOccurs="0"/>
+						<xs:element name="delAvPremiebelopp" type="xs:decimal" minOccurs="0"/>
+						<xs:element name="procentuellDelAvPremiebelopp" type="xs:decimal" minOccurs="0"/>
+						<xs:element name="fordelasAterstaendePremiebelopp" type="xs:boolean" minOccurs="0"/>
+						<xs:element name="slutdatum" type="formatVerksamhetsDatum" minOccurs="0"/>
+						<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0" maxOccurs="unbounded"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+		</xs:sequence>
+	</xs:group>
+	<!--
+	Struktur
+-->
+	<xs:complexType name="strukturTillampningspecifikt">
+		<xs:annotation>
+			<xs:documentation>Beskriver hur en tillampningsspecifikt element ser ut.</xs:documentation>
+		</xs:annotation>
+		<xs:simpleContent>
+			<xs:extension base="formatText">
+				<xs:attribute name="kod" type="formatText"/>
+			</xs:extension>
+		</xs:simpleContent>
+	</xs:complexType>
+	<xs:complexType name="strukturPerson">
+		<xs:annotation>
+			<xs:documentation>Beskriver hur en person-struktur ser ut.</xs:documentation>
+		</xs:annotation>
+		<xs:sequence>
+			<xs:group ref="gruppPerson"/>
+			<xs:element name="kundnummer" type="formatText" minOccurs="0"/>
+			<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="strukturOrganisation">
+		<xs:annotation>
+			<xs:documentation>Beskriver hur en organisation-struktur ser ut.</xs:documentation>
+		</xs:annotation>
+		<xs:sequence>
+			<xs:group ref="gruppOrganisation"/>
+			<xs:element name="kundnummer" type="formatText" minOccurs="0"/>
+			<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="strukturOrganisationMin">
+		<xs:sequence>
+			<xs:group ref="gruppOrganisationMin"/>
+			<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="strukturOrganisationsInformation">
+		<xs:sequence>
+			<xs:group ref="gruppOrganisationsInformation"/>
+			<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="strukturPart">
+		<xs:annotation>
+			<xs:documentation>Beskriver hur en part-struktur ser ut.</xs:documentation>
+		</xs:annotation>
+		<xs:sequence>
+			<xs:choice>
+				<xs:group ref="gruppOrganisation"/>
+				<xs:group ref="gruppPerson"/>
+			</xs:choice>
+			<xs:element name="kundnummer" type="formatText" minOccurs="0"/>
+			<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="strukturPremieKommande">
+		<xs:sequence>
+			<xs:element name="premiebelopp" type="xs:decimal" minOccurs="0"/>
+			<xs:element name="malpremie" type="xs:decimal" minOccurs="0"/>
+			<xs:element name="paverkasAvArsomrakning" type="xs:boolean" minOccurs="0"/>
+			<xs:element name="datumForArsomrakning" type="formatVerksamhetsDatum" minOccurs="0"/>
+			<xs:group ref="gruppPremie"/>
+			<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="strukturPremieSenaste">
+		<xs:sequence>
+			<xs:element name="premiebelopp" type="xs:decimal"/>
+			<xs:element name="betalningsdatum" type="formatVerksamhetsDatum" minOccurs="0"/>
+			<xs:element name="typAvPremie" type="formatText" minOccurs="0"/>
+			<xs:group ref="gruppPremie"/>
+			<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="strukturFilinformation">
+		<xs:sequence>
+			<xs:element name="avsandare" type="strukturOrganisation" minOccurs="0"/>
+			<xs:element name="mottagare" type="strukturOrganisation" minOccurs="0"/>
+			<xs:element name="skapadTidpunkt" type="formatTeknisktDatum" minOccurs="1"/>
+			<xs:element name="transaktionsIdentitet" type="formatUUID" minOccurs="0"/>
+			<xs:element name="sekvens" minOccurs="0">
+				<xs:complexType>
+					<xs:all>
+						<xs:element name="identitet" type="formatUUID" minOccurs="1"/>
+						<xs:element name="ordningsfoljd" type="xs:integer" minOccurs="0"/>
+						<xs:element name="totaltAntalFiler" type="xs:integer" minOccurs="0"/>
+						<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+					</xs:all>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="strukturUtelamnat">
+		<xs:sequence>
+			<xs:element name="sokning" minOccurs="0" maxOccurs="unbounded">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:choice>
+							<xs:element name="personnummer" type="formatOrgPnr"/>
+							<xs:element name="organisationsnummer" type="formatOrgPnr"/>
+						</xs:choice>
+						<xs:element name="information" minOccurs="0">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="orsak" type="formatText" minOccurs="1" maxOccurs="unbounded"/>
+									<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+								</xs:sequence>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="strukturForman">
+		<xs:annotation>
+			<xs:documentation>Beskriver hur en förmån-struktur ser ut.</xs:documentation>
+		</xs:annotation>
+		<xs:sequence>
+			<xs:element name="id" type="formatText" minOccurs="0"/>
+			<xs:element name="namn" type="formatText" minOccurs="0"/>
+			<xs:element name="utbetalningstyp" type="formatText" minOccurs="0"/>
+			<xs:element name="utbetalningstermin" type="formatText" minOccurs="0"/>
+			<xs:element name="utbetalningstillfalleRelativtTermin" type="formatText" minOccurs="0"/>
+			<xs:element name="harTolftedelsomraknats" type="xs:boolean" minOccurs="0"/>
+			<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+			<xs:element name="utbetalningstidpunkt" minOccurs="0">
+				<xs:complexType>
+					<xs:all>
+						<xs:element name="zTidpunkt" type="formatVerksamhetsDatum" minOccurs="0"/>
+						<xs:element name="utbetalningsalder" type="formatText" minOccurs="0"/>
+						<xs:element name="arFast" type="xs:boolean" minOccurs="0"/>
+						<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+					</xs:all>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="utbetalningsperiod" minOccurs="0" maxOccurs="unbounded">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="utbetalningstidstyp" type="formatText" minOccurs="0"/>
+						<xs:element name="utbetalningstid" type="formatText" minOccurs="0"/>
+						<xs:element name="enhetForUtbetalningstid" type="formatText" minOccurs="0"/>
+						<xs:element name="periodstartRelativtZ" type="formatText" minOccurs="0"/>
+						<xs:element name="arFast" type="xs:boolean" minOccurs="0"/>
+						<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+						<xs:element name="belopp" minOccurs="0" maxOccurs="unbounded">
+							<xs:complexType>
+								<xs:all>
+									<xs:element name="formanstyp" type="formatText" minOccurs="0"/>
+									<xs:element name="belopp" type="xs:decimal" minOccurs="0"/>
+									<xs:element name="garanteradDelAvBelopp" type="xs:decimal" minOccurs="0"/>
+									<xs:element name="beloppEjBerakningsbart" type="xs:boolean" minOccurs="0"/>
+									<xs:element name="arGrundbelopp" type="xs:boolean" minOccurs="0"/>
+									<xs:element name="datum" type="formatVerksamhetsDatum" minOccurs="0"/>
+									<xs:element name="valuta" type="formatValutaIsoKod" minOccurs="0"/>
+									<xs:element name="indexeringstyp" type="formatText" minOccurs="0"/>
+									<xs:element name="indexeringsar" type="xs:integer" minOccurs="0"/>
+									<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+								</xs:all>
+							</xs:complexType>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="strukturForsakringsbelopp">
+		<xs:sequence>
+			<xs:element name="id" type="formatText" minOccurs="0"/>
+			<xs:element name="typAvForsakringsbelopp" type="formatText" minOccurs="0"/>
+			<xs:element name="utbetalningstyp" type="formatText" minOccurs="0"/>
+			<xs:element name="utbetalningstermin" type="formatText" minOccurs="0"/>
+			<xs:element name="utbetalningstillfalleRelativtTermin" type="formatText" minOccurs="0"/>
+			<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+			<xs:element name="alderOchTidpunktsvillkor" minOccurs="0" maxOccurs="unbounded">
+				<xs:complexType>
+					<xs:all>
+						<xs:element name="typAvAldersvillkor" type="formatText" minOccurs="0"/>
+						<xs:element name="alder" type="formatText" minOccurs="0"/>
+						<xs:element name="datum" type="formatVerksamhetsDatum" minOccurs="0"/>
+						<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+					</xs:all>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="sjalvrisk" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="belopp" type="xs:decimal" minOccurs="0"/>
+						<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="utbetalningstid" minOccurs="0" maxOccurs="unbounded">
+				<xs:complexType>
+					<xs:all>
+						<xs:element name="utbetalningstidstyp" type="formatText" minOccurs="0"/>
+						<xs:element name="enhetForUtbetalningstid" type="formatText" minOccurs="0"/>
+						<xs:element name="utbetalningstid" type="formatText" minOccurs="0"/>
+						<xs:element name="enhetForKarenstid" type="formatText" minOccurs="0"/>
+						<xs:element name="karenstid" type="formatText" minOccurs="0"/>
+						<xs:element name="berorAvFormanstagare" type="xs:boolean" minOccurs="0"/>
+						<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+						<xs:element name="belopp" minOccurs="0">
+							<xs:complexType>
+								<xs:all>
+									<xs:element name="belopp" type="xs:decimal" minOccurs="0"/>
+									<xs:element name="garanteradDelAvBelopp" type="xs:decimal" minOccurs="0"/>
+									<xs:element name="medAvbrutenPremieinbetalning" type="xs:boolean" minOccurs="0"/>
+									<xs:element name="beloppAngivetIBasbelopp" type="xs:decimal" minOccurs="0"/>
+									<xs:element name="typAvBasbelopp" type="formatText" minOccurs="0"/>
+									<xs:element name="beloppEjBerakningsbart" type="xs:boolean" minOccurs="0"/>
+									<xs:element name="arGrundbelopp" type="xs:boolean" minOccurs="0"/>
+									<xs:element name="nedtrappningshantering" type="formatText" minOccurs="0" />
+									<xs:element name="datum" type="formatVerksamhetsDatum" minOccurs="0"/>
+									<xs:element name="valuta" type="formatValutaIsoKod" minOccurs="0"/>
+									<xs:element name="indexeringstyp" type="formatText" minOccurs="0"/>
+									<xs:element name="indexeringsar" type="xs:integer" minOccurs="0"/>
+									<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+								</xs:all>
+							</xs:complexType>
+						</xs:element>
+					</xs:all>
+				</xs:complexType>
+			</xs:element>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="strukturDetaljeradErsattningsinformation">
+		<xs:sequence>
+			<xs:element name="detaljrad" minOccurs="0" maxOccurs="unbounded">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="kod" type="formatText" minOccurs="0"/>
+						<xs:element name="beskrivning" type="formatText" minOccurs="0"/>
+						<xs:element name="belopp" type="xs:decimal" minOccurs="0"/>
+						<xs:element name="datum" type="formatVerksamhetsDatum" minOccurs="0"/>
+						<xs:element name="valuta" type="formatValutaIsoKod" minOccurs="0"/>
+						<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="inkluderadDiagnos" minOccurs="0" maxOccurs="unbounded">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="diagnoskod" type="formatText" minOccurs="0"/>
+						<xs:element name="beskrivning" type="formatText" minOccurs="0"/>
+						<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="sjalvrisk" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="belopp" type="xs:decimal" minOccurs="0"/>
+						<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="sjukvardskarens" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="utanKarens" type="xs:boolean" minOccurs="0"/>
+						<xs:element name="karenstid" type="formatText" minOccurs="0"/>
+						<xs:element name="enhetForKarenstid" type="formatText" minOccurs="0"/>
+						<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="strukturPremieHistorik">
+		<xs:sequence>
+			<xs:element name="arFullstandig" type="xs:boolean" minOccurs="0"/>
+			<xs:element name="datumForSenastePremie" type="formatVerksamhetsDatum" minOccurs="0"/>
+			<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+			<xs:element name="totaltInbetaltPremiebelopp" minOccurs="0" maxOccurs="unbounded">
+				<xs:complexType>
+					<xs:all>
+						<xs:element name="premiebelopp" type="xs:decimal" minOccurs="0"/>
+						<xs:element name="premieavgift" type="xs:decimal" minOccurs="0"/>
+						<xs:element name="typAvPremie" type="formatText" minOccurs="0"/>
+						<xs:element name="datum" type="formatVerksamhetsDatum" minOccurs="0"/>
+						<xs:element name="valuta" type="formatValutaIsoKod" minOccurs="0"/>
+						<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+					</xs:all>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="historiskPremie" minOccurs="0" maxOccurs="unbounded">
+				<xs:complexType>
+					<xs:all>
+						<xs:element name="premiebelopp" type="xs:decimal" minOccurs="0"/>
+						<xs:element name="premieavgift" type="xs:decimal" minOccurs="0"/>
+						<xs:element name="inbetalningstermin" type="formatText" minOccurs="0"/>
+						<xs:element name="inbetalningsterminStartmanad" type="formatText" minOccurs="0"/>
+						<xs:element name="inbetalningstillfalleRelativtTermin" type="formatText" minOccurs="0"/>
+						<xs:element name="betalningsdatum" type="formatVerksamhetsDatum" minOccurs="0"/>
+						<xs:element name="typAvPremie" type="formatText" minOccurs="0"/>
+						<xs:element name="typAvFormansbestamdPremie" type="formatText" minOccurs="0"/>
+						<xs:element name="valuta" type="formatValutaIsoKod" minOccurs="0"/>
+						<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+					</xs:all>
+				</xs:complexType>
+			</xs:element>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="strukturMoment">
+		<xs:sequence>
+			<xs:element name="id" type="formatText" minOccurs="0"/>
+			<xs:element name="namn" type="formatText" minOccurs="0"/>
+			<xs:element name="beskrivning" type="formatText" minOccurs="0"/>
+			<xs:element name="momenttypkod" type="formatText" minOccurs="0"/>
+			<xs:element name="detaljeradMomenttypkod" type="formatText" minOccurs="0"/>
+			<xs:element name="premiebestamdEllerFormansbestamd" type="formatText" minOccurs="0"/>
+			<xs:element name="betaldTill" type="formatText" minOccurs="0"/>
+			<xs:element name="status" type="formatText" minOccurs="0"/>
+			<xs:element name="statusGallerFran" type="formatVerksamhetsDatum" minOccurs="0"/>
+			<xs:element name="kommandeStatus" type="formatText" minOccurs="0"/>
+			<xs:element name="kommandeStatusGallerFran" type="formatVerksamhetsDatum" minOccurs="0"/>
+			<xs:element name="teckningsdatum" type="formatVerksamhetsDatum" minOccurs="0"/>
+			<xs:element name="datering" type="formatVerksamhetsDatum" minOccurs="0"/>
+			<xs:element name="slutdatum" type="formatVerksamhetsDatum" minOccurs="0"/>
+			<xs:element name="teckningstyp" type="formatText" minOccurs="0"/>
+			<xs:element name="skattekategori" type="formatText" minOccurs="0"/>
+			<xs:element name="arKapitalpension" type="xs:boolean" minOccurs="0"/>
+			<xs:element name="arDirektpension" type="xs:boolean" minOccurs="0"/>
+			<xs:element name="arOmdisponerad" type="xs:boolean" minOccurs="0"/>
+			<xs:element name="arSjalvpremiebefriande" type="xs:boolean" minOccurs="0"/>
+			<xs:element name="arIps" type="xs:boolean" minOccurs="0"/>
+			<xs:element name="tabellform" type="formatText" minOccurs="0"/>
+			<xs:element name="villkor" type="formatText" minOccurs="0"/>
+			<xs:element name="referensTillVillkor" type="formatText" minOccurs="0"/>
+			<xs:element name="typAvForsakringshandelse" type="formatText" minOccurs="0"/>
+			<xs:element name="forsakringsnummer" type="formatText" minOccurs="0"/>
+			<xs:element name="endastSamordningsmoment" type="xs:boolean" minOccurs="0"/>
+			<xs:element name="flyttprocessInitierad" type="xs:boolean" minOccurs="0"/>
+			<xs:element name="harBeslutadOmdisponering" type="xs:boolean" minOccurs="0"/>
+			<xs:element name="undantagenPantsattning" type="xs:boolean" minOccurs="0"/>
+			<xs:element name="omfattarLoneskatt" type="xs:boolean" minOccurs="0"/>
+			<xs:element name="beloppAngivnaInklusiveLoneskatt" type="xs:boolean" minOccurs="0"/>
+			<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+			<xs:element name="parter" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="forsakradPaMoment" minOccurs="0" maxOccurs="1">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="momentTackerHuvudforsakrad" type="xs:boolean" minOccurs="0"/>
+									<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+									<xs:element name="annanForsakrad" minOccurs="0" maxOccurs="unbounded">
+										<xs:complexType>
+											<xs:sequence>
+												<xs:element name="typAvAnnanForsakrad" type="formatText" minOccurs="0"/>
+												<xs:element name="ickeIdentifierad" type="xs:boolean" minOccurs="0"/>
+												<xs:group ref="gruppPerson" minOccurs="0"/>
+												<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+											</xs:sequence>
+										</xs:complexType>
+									</xs:element>
+								</xs:sequence>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="delAvForsakradGrupp" minOccurs="0">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="antalIGruppSomTacksAvMoment" type="formatText" minOccurs="0"/>
+								</xs:sequence>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="formanstagarforordnande" minOccurs="0">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="formanstagarkod" type="formatText" minOccurs="0"/>
+									<xs:element name="forordnandeKod" type="formatText" minOccurs="0"/>
+									<xs:element name="forordnandeText" type="formatText" minOccurs="0"/>
+									<xs:element name="sarskiltForordnande" type="xs:boolean" minOccurs="0"/>
+									<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+								</xs:sequence>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="specifikAgare" type="strukturPart" minOccurs="0"/>
+						<xs:element name="specifikUtfardare" type="strukturOrganisation" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="finansiering" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="tacksAvPremiedelkod" type="formatText" minOccurs="0" maxOccurs="unbounded"/>
+						<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0" maxOccurs="unbounded"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="klausul" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="klausulFinns" type="xs:boolean" minOccurs="0"/>
+						<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0" maxOccurs="unbounded"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="pausadUtbetalning" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="startdatum" type="formatVerksamhetsDatum" minOccurs="0"/>
+						<xs:element name="slutdatum" type="formatVerksamhetsDatum" minOccurs="0"/>
+						<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0" maxOccurs="unbounded"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="avgifter" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="administrationsavgift" minOccurs="0" maxOccurs="unbounded">
+							<xs:complexType>
+								<xs:all>
+									<xs:element name="administrationsavgift" type="xs:decimal" minOccurs="0"/>
+									<xs:element name="administrationsavgiftIProcent" type="formatText" minOccurs="0"/>
+									<xs:element name="periodicitetForAvgift" type="formatText" minOccurs="0"/>
+									<xs:element name="debiteringsmetod" type="formatText" minOccurs="0"/>
+									<xs:element name="avgiftForKapitalid" type="formatText" minOccurs="0"/>
+									<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+								</xs:all>
+							</xs:complexType>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="inflyttatKapital" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="kapital" minOccurs="0" maxOccurs="unbounded">
+							<xs:complexType>
+								<xs:all>
+									<xs:element name="belopp" type="xs:decimal" minOccurs="0"/>
+									<xs:element name="valuta" type="formatValutaIsoKod" minOccurs="0"/>
+									<xs:element name="datum" type="formatVerksamhetsDatum" minOccurs="0"/>
+									<xs:element name="typAvInflytt" type="formatText" minOccurs="0"/>
+								</xs:all>
+							</xs:complexType>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="forsakringsfall" minOccurs="0">
+				<xs:complexType>
+					<xs:all>
+						<xs:element name="pagaendeForsakringsfall" minOccurs="0">
+							<xs:complexType>
+								<xs:all>
+									<xs:element name="startdatum" type="formatVerksamhetsDatum" minOccurs="0"/>
+									<xs:element name="gradAvForsakringsfall" type="formatText" minOccurs="0"/>
+								</xs:all>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="pagaendePremiebefrielse" minOccurs="0">
+							<xs:complexType>
+								<xs:all>
+									<xs:element name="startdatum" type="formatVerksamhetsDatum" minOccurs="0"/>
+									<xs:element name="gradAvPremiebefrielse" type="formatText" minOccurs="0"/>
+								</xs:all>
+							</xs:complexType>
+						</xs:element>
+					</xs:all>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="forsakringsrelateradeTjanster" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="tjanst" minOccurs="0" maxOccurs="unbounded">
+							<xs:complexType>
+								<xs:all>
+									<xs:element name="bolagsspecifikKod" type="formatText" minOccurs="0"/>
+									<xs:element name="beskrivning" type="formatText" minOccurs="0"/>
+									<xs:element name="beroendeAvIntraffatForsakringsfall" type="xs:boolean" minOccurs="0"/>
+									<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+								</xs:all>
+							</xs:complexType>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="vardeutveckling" minOccurs="0" maxOccurs="unbounded">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="tidsperiod" type="formatText"/>
+						<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+						<xs:element name="vardeforandring" minOccurs="0">
+							<xs:complexType>
+								<xs:all>
+									<xs:element name="belopp" type="xs:decimal" minOccurs="0"/>
+									<xs:element name="vardeutvecklingstyp" type="formatText" minOccurs="0"/>
+									<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+								</xs:all>
+							</xs:complexType>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="forman" type="strukturForman" minOccurs="0" maxOccurs="unbounded"/>
+			<xs:element name="forsakringsbelopp" type="strukturForsakringsbelopp" minOccurs="0" maxOccurs="unbounded"/>
+			<xs:element name="detaljeradFormansinformation" minOccurs="0" maxOccurs="unbounded">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+						<xs:element name="tjanstetider" minOccurs="0" maxOccurs="unbounded">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="tjanstetid" minOccurs="0" maxOccurs="unbounded">
+										<xs:complexType>
+											<xs:sequence>
+												<xs:element name="beraknadTjanstetid" type="formatText" minOccurs="0"/>
+												<xs:element name="intjanadTjanstetid" type="formatText" minOccurs="0"/>
+												<xs:element name="enhetForTjanstetid" type="formatText" minOccurs="0"/>
+												<xs:element name="arAktiv" type="xs:boolean" minOccurs="0"/>
+												<xs:element name="datum" type="formatVerksamhetsDatum" minOccurs="0"/>
+												<xs:element name="tjanstetidIntjanadTill" type="formatVerksamhetsDatum" minOccurs="0"/>
+												<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+												<xs:element name="grans" minOccurs="0" maxOccurs="unbounded">
+													<xs:complexType>
+														<xs:all>
+															<xs:element name="typAvTjanstetidsgrans" type="formatText" minOccurs="0"/>
+															<xs:element name="datumgrans" type="formatVerksamhetsDatum" minOccurs="0"/>
+															<xs:element name="aldersgrans" type="formatText" minOccurs="0"/>
+															<xs:element name="basbeloppsgrans" type="formatText" minOccurs="0"/>
+															<xs:element name="basbeloppstyp" type="formatText" minOccurs="0"/>
+														</xs:all>
+													</xs:complexType>
+												</xs:element>
+											</xs:sequence>
+										</xs:complexType>
+									</xs:element>
+									<xs:element name="faktor" minOccurs="0" maxOccurs="unbounded">
+										<xs:complexType>
+											<xs:sequence>
+												<xs:element name="beraknadTjanstetidsfaktor" type="formatText"/>
+												<xs:element name="maximalTjanstetid" type="formatText" minOccurs="0"/>
+												<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+												<xs:element name="grans" minOccurs="0" maxOccurs="unbounded">
+													<xs:complexType>
+														<xs:all>
+															<xs:element name="typAvTjanstetidsgrans" type="formatText" minOccurs="0"/>
+															<xs:element name="datumgrans" type="formatVerksamhetsDatum" minOccurs="0"/>
+															<xs:element name="aldersgrans" type="formatText" minOccurs="0"/>
+															<xs:element name="basbeloppsgrans" type="formatText" minOccurs="0"/>
+															<xs:element name="basbeloppstyp" type="formatText" minOccurs="0"/>
+															<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+														</xs:all>
+													</xs:complexType>
+												</xs:element>
+											</xs:sequence>
+										</xs:complexType>
+									</xs:element>
+								</xs:sequence>
+							</xs:complexType>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="premieuppgifter" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="premiehistorik" type="strukturPremieHistorik" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="kapital" minOccurs="0" maxOccurs="unbounded">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="id" type="formatText" minOccurs="0"/>
+						<xs:element name="forvaltningstyp" type="formatText" minOccurs="0"/>
+						<xs:element name="forvaltningstypUnderUtbetalning" type="formatText" minOccurs="0"/>
+						<xs:element name="inkluderadeGarantier" minOccurs="0">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="garanteradAvkastning" minOccurs="0" maxOccurs="unbounded">
+										<xs:complexType>
+											<xs:all>
+												<xs:element name="premiegaranti" type="xs:boolean" minOccurs="0"/>
+												<xs:element name="garanteradProcentuellAvkastning" type="formatText" minOccurs="0"/>
+												<xs:element name="datum" type="formatVerksamhetsDatum" minOccurs="0"/>
+												<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+											</xs:all>
+										</xs:complexType>
+									</xs:element>
+								</xs:sequence>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="flyttbarhet" minOccurs="0">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="flyttbartBelopp" minOccurs="0">
+										<xs:complexType>
+											<xs:all>
+												<xs:element name="helaKapitaletArFlyttbart" type="xs:boolean" minOccurs="0"/>
+												<xs:element name="flyttbartBelopp" type="xs:decimal" minOccurs="0"/>
+												<xs:element name="valuta" type="formatValutaIsoKod" minOccurs="0"/>
+												<xs:element name="datum" type="formatVerksamhetsDatum" minOccurs="0"/>
+												<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+											</xs:all>
+										</xs:complexType>
+									</xs:element>
+									<xs:element name="flyttavgift" minOccurs="0" maxOccurs="unbounded">
+										<xs:complexType>
+											<xs:all>
+												<xs:element name="flyttavgift" type="formatText" minOccurs="0"/>
+												<xs:element name="flyttavgiftProcentAvKapital" type="formatText" minOccurs="0"/>
+												<xs:element name="valuta" type="formatValutaIsoKod" minOccurs="0"/>
+												<xs:element name="datum" type="formatVerksamhetsDatum" minOccurs="0"/>
+												<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+											</xs:all>
+										</xs:complexType>
+									</xs:element>
+									<xs:element name="restriktionAvFlytt" minOccurs="0" maxOccurs="unbounded">
+										<xs:complexType>
+											<xs:all>
+												<xs:element name="standigTrad" type="xs:boolean" minOccurs="0"/>
+											</xs:all>
+										</xs:complexType>
+									</xs:element>
+								</xs:sequence>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="traditionellForvaltning" minOccurs="0">
+							<xs:complexType>
+								<xs:all>
+									<xs:element name="retrospektivreserv" minOccurs="0">
+										<xs:complexType>
+											<xs:all>
+												<xs:element name="retrospektivreserv" type="xs:decimal" minOccurs="0"/>
+												<xs:element name="valuta" type="formatValutaIsoKod" minOccurs="0"/>
+												<xs:element name="datum" type="formatVerksamhetsDatum" minOccurs="0"/>
+												<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+											</xs:all>
+										</xs:complexType>
+									</xs:element>
+									<xs:element name="teknisktAterkopsvarde" minOccurs="0">
+										<xs:complexType>
+											<xs:all>
+												<xs:element name="teknisktAterkopsvarde" type="xs:decimal" minOccurs="0"/>
+												<xs:element name="valuta" type="formatValutaIsoKod" minOccurs="0"/>
+												<xs:element name="datum" type="formatVerksamhetsDatum" minOccurs="0"/>
+												<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+											</xs:all>
+										</xs:complexType>
+									</xs:element>
+								</xs:all>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="individuellForvaltning" minOccurs="0">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="totaltInnehav" minOccurs="0">
+										<xs:complexType>
+											<xs:all>
+												<xs:element name="totaltAktuelltInnehav" type="xs:decimal" minOccurs="0"/>
+												<xs:element name="valuta" type="formatValutaIsoKod" minOccurs="0"/>
+												<xs:element name="datum" type="formatVerksamhetsDatum" minOccurs="0"/>
+												<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+											</xs:all>
+										</xs:complexType>
+									</xs:element>
+									<xs:element name="depa" minOccurs="0" maxOccurs="unbounded">
+										<xs:complexType>
+											<xs:all>
+												<xs:element name="institut" type="formatText" minOccurs="0"/>
+												<xs:element name="nr" type="formatText" minOccurs="0"/>
+												<xs:element name="depaavgift" type="formatText" minOccurs="0"/>
+												<xs:element name="depaavgiftIProcent" type="formatText" minOccurs="0"/>
+												<xs:element name="periodicitetForAvgift" type="formatText" minOccurs="0"/>
+												<xs:element name="framtidaPremieandelIProcent" type="formatText" minOccurs="0" />
+												<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+											</xs:all>
+										</xs:complexType>
+									</xs:element>
+									<xs:element name="portfolj" minOccurs="0" maxOccurs="unbounded">
+										<xs:complexType>
+											<xs:all>
+												<xs:element name="id" type="formatText" minOccurs="0" />
+												<xs:element name="namn" type="formatText" minOccurs="0" />
+												<xs:element name="beskrivning" type="formatText" minOccurs="0" />
+												<xs:element name="portfoljavgift" type="formatText" minOccurs="0" />
+												<xs:element name="portfoljavgiftIProcent" type="formatText" minOccurs="0"/>
+												<xs:element name="periodicitetForAvgift" type="formatText" minOccurs="0" />
+												<xs:element name="framtidaPremieandelIProcent" type="formatText" minOccurs="0" />
+												<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" />
+											</xs:all>
+										</xs:complexType>
+									</xs:element>
+									<xs:element name="innehav" minOccurs="0" maxOccurs="unbounded">
+										<xs:complexType>
+											<xs:sequence>
+												<xs:element name="id" type="formatText" minOccurs="0"/>
+												<xs:element name="innehavstyp" type="formatText" minOccurs="0"/>
+												<xs:element name="liggerPaDepanr" type="formatText" minOccurs="0"/>
+												<xs:element name="namn" type="formatText" minOccurs="0"/>
+												<xs:element name="antal" type="formatText" minOccurs="0"/>
+												<xs:element name="varde" type="xs:decimal" minOccurs="0"/>
+												<xs:element name="valuta" type="formatValutaIsoKod" minOccurs="0"/>
+												<xs:element name="datum" type="formatVerksamhetsDatum" minOccurs="0"/>
+												<xs:element name="framtidaPremieandelIProcent" type="formatText" minOccurs="0"/>
+												<xs:element name="isin" type="formatText" minOccurs="0"/>
+												<xs:element name="forvaltningsavgiftIProcent" type="formatText" minOccurs="0"/>
+												<xs:element name="anskaffningsvarde" type="xs:decimal" minOccurs="0"/>
+												<xs:element name="ingarIPortfoljid" type="formatText" minOccurs="0" />
+												<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+												<xs:element name="bolagsspecifikProdukt" minOccurs="0">
+													<xs:complexType>
+														<xs:all>
+															<xs:element name="bolagsspecifikKod" type="formatText" minOccurs="0"/>
+															<xs:element name="bolagsspecifikBeskrivning" type="formatText" minOccurs="0"/>
+															<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+														</xs:all>
+													</xs:complexType>
+												</xs:element>
+											</xs:sequence>
+										</xs:complexType>
+									</xs:element>
+								</xs:sequence>
+							</xs:complexType>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="detaljeradErsattningsinformation" type="strukturDetaljeradErsattningsinformation" minOccurs="0" maxOccurs="unbounded"/>
+			<xs:element name="premiebefrielse" minOccurs="0" maxOccurs="unbounded">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="arExternPremiebefrielse" type="xs:boolean" minOccurs="0"/>
+						<xs:element name="arInternPremiebefrielse" type="xs:boolean" minOccurs="0"/>
+						<xs:element name="omfattarHelaForsakringen" type="xs:boolean" minOccurs="0"/>
+						<xs:element name="premiebefriatMoment" minOccurs="0" maxOccurs="unbounded">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="momentId" type="formatText" minOccurs="0"/>
+								</xs:sequence>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="premiebefriadPremiedel" minOccurs="0" maxOccurs="unbounded">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="premiedelId" type="formatText" minOccurs="0"/>
+								</xs:sequence>
+							</xs:complexType>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="aterbetalningsskydd" minOccurs="0" maxOccurs="unbounded">
+				<xs:complexType>
+					<xs:all>
+						<xs:element name="aterbetalningsskyddForMomentid" type="formatText" minOccurs="0"/>
+						<xs:element name="delAvForsakringskapitalIProcent" type="formatText" minOccurs="0"/>
+						<xs:element name="beskrivenSomEgetForsakringsbelopp" type="xs:boolean" minOccurs="0"/>
+						<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+					</xs:all>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="formansunderlag" minOccurs="0">
+				<xs:complexType>
+					<xs:all>
+						<xs:element name="inkluderadAterbaring" minOccurs="0">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="beraknadAterbaring" minOccurs="0" maxOccurs="unbounded">
+										<xs:complexType>
+											<xs:sequence>
+												<xs:element name="aterbaringstyp" type="formatText" minOccurs="0"/>
+												<xs:element name="beraknadAterbaringIProcent" type="formatText" minOccurs="0"/>
+											</xs:sequence>
+										</xs:complexType>
+									</xs:element>
+								</xs:sequence>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="overgangsbestammelser" minOccurs="0">
+							<xs:complexType>
+								<xs:all>
+									<xs:element name="bestammelsePakfs" minOccurs="0">
+										<xs:complexType>
+											<xs:all>
+												<xs:element name="varAnsluten20081231" type="xs:boolean" minOccurs="0"/>
+											</xs:all>
+										</xs:complexType>
+									</xs:element>
+									<xs:element name="bestammelseKapkl" minOccurs="0">
+										<xs:complexType>
+											<xs:all>
+												<xs:element name="iprOver75Ibb" type="xs:boolean" minOccurs="0"/>
+											</xs:all>
+										</xs:complexType>
+									</xs:element>
+									<xs:element name="bestammelsePa16" minOccurs="0">
+										<xs:complexType>
+											<xs:all>
+												<xs:element name="typ" type="formatText"/>
+												<xs:element name="pensionsalder" type="formatText" minOccurs="0"/>
+											</xs:all>
+										</xs:complexType>
+									</xs:element>
+								</xs:all>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="samordningsuppgifter" minOccurs="0">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="uppgift" minOccurs="0" maxOccurs="unbounded">
+										<xs:complexType>
+											<xs:all>
+												<xs:element name="id" type="formatText" minOccurs="0"/>
+												<xs:element name="tolftedelsomraknas" type="formatText" minOccurs="0"/>
+												<xs:element name="uttagsalder" type="formatText" minOccurs="0"/>
+												<xs:element name="utbetalningstid" type="formatText" minOccurs="0"/>
+												<xs:element name="utbetalningstidstyp" type="formatText" minOccurs="0"/>
+												<xs:element name="enhetForUtbetalningstid" type="formatText" minOccurs="0"/>
+												<xs:element name="forvaltare" type="strukturOrganisationsInformation" minOccurs="0"/>
+												<xs:element name="typAvSamordningsuppgift" type="formatText" minOccurs="0"/>
+												<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+												<xs:element name="samordnatBelopp" minOccurs="0">
+													<xs:complexType>
+														<xs:all>
+															<xs:element name="belopp" type="xs:decimal" minOccurs="0"/>
+															<xs:element name="datum" type="formatVerksamhetsDatum" minOccurs="0"/>
+															<xs:element name="valuta" type="formatValutaIsoKod" minOccurs="0"/>
+															<xs:element name="indexeringstyp" type="formatText" minOccurs="0"/>
+															<xs:element name="indexeringsar" type="xs:integer" minOccurs="0"/>
+															<xs:element name="exklFormanUnder75Ibb" type="xs:boolean" minOccurs="0"/>
+															<xs:element name="termin" type="formatText" minOccurs="0"/>
+															<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+														</xs:all>
+													</xs:complexType>
+												</xs:element>
+											</xs:all>
+										</xs:complexType>
+									</xs:element>
+								</xs:sequence>
+							</xs:complexType>
+						</xs:element>
+					</xs:all>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="sjukforsakringsbeskrivning" minOccurs="0">
+				<xs:complexType>
+					<xs:all>
+						<xs:element name="sjukforsakringModell" type="formatText" minOccurs="0"/>
+					</xs:all>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="produktkopplingForMoment" minOccurs="0">
+				<xs:complexType>
+					<xs:all>
+						<xs:element name="produktid" type="formatText" minOccurs="0"/>
+						<xs:element name="produktkod" type="formatText" minOccurs="0"/>
+						<xs:element name="produktnamn" type="formatText" minOccurs="0"/>
+						<xs:element name="produktdelid" type="formatText" minOccurs="0"/>
+						<xs:element name="produktdelkod" type="formatText" minOccurs="0"/>
+						<xs:element name="produktdelnamn" type="formatText" minOccurs="0"/>
+						<xs:element name="referensTillProduktbeskrivning" type="formatText" minOccurs="0"/>
+						<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+					</xs:all>
+				</xs:complexType>
+			</xs:element>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="strukturForsakring">
+		<xs:sequence>
+			<xs:element name="id" type="formatText" minOccurs="0"/>
+			<xs:element name="avsandandeOrganisationsnummer" type="formatText" minOccurs="0"/>
+			<xs:element name="informationstidpunkt" type="formatVerksamhetsDatum" minOccurs="0"/>
+			<xs:element name="andringstidpunkt" type="formatVerksamhetsDatum" minOccurs="0"/>
+			<xs:element name="tabellform" type="formatText" minOccurs="0"/>
+			<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+			<xs:element name="parter">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="forsakrad" type="strukturPerson" minOccurs="0"/>
+						<xs:element name="forsakringsgivare" minOccurs="0">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:group ref="gruppOrganisation"/>
+									<xs:element name="angesMomentspecifikt" type="xs:boolean" minOccurs="0"/>
+									<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0" maxOccurs="unbounded"/>
+								</xs:sequence>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="forsakringstagare" type="strukturPart" minOccurs="0"/>
+						<xs:element name="annanUtbetalningsmottagare" type="strukturPart" minOccurs="0"/>
+						<xs:element name="panthavare" type="strukturPart" minOccurs="0"/>
+						<xs:element name="annanPremieavisat" minOccurs="0" maxOccurs="unbounded">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="avisatPaPremiedelid" type="formatText" minOccurs="0"/>
+									<xs:choice>
+										<xs:group ref="gruppOrganisation"/>
+										<xs:group ref="gruppPerson"/>
+									</xs:choice>
+									<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+								</xs:sequence>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="avtalsintressent" minOccurs="0" maxOccurs="unbounded">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:group ref="gruppOrganisation"/>
+									<xs:element name="typAvAvtalsintressent" type="formatText" minOccurs="0"/>
+									<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+								</xs:sequence>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="valcentral" minOccurs="0">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:group ref="gruppOrganisationMin"/>
+									<xs:element name="forsakringsidentifikationHosValcentral" type="formatText" minOccurs="0"/>
+								</xs:sequence>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="forsakradGrupp" minOccurs="0">
+							<xs:complexType>
+								<xs:all>
+									<xs:element name="antal" type="xs:integer" minOccurs="0"/>
+									<xs:element name="kon" type="formatText" minOccurs="0"/>
+									<xs:element name="aldersintervall" type="formatText" minOccurs="0"/>
+									<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+								</xs:all>
+							</xs:complexType>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="administration">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="forsakringsnummer" type="formatText" minOccurs="0"/>
+						<xs:element name="forsakringsbeskrivning" type="formatText" minOccurs="0"/>
+						<xs:element name="teckningsdatum" type="formatVerksamhetsDatum" minOccurs="0"/>
+						<xs:element name="datering" type="formatVerksamhetsDatum" minOccurs="0"/>
+						<xs:element name="huvudforfallodag" type="formatHuvudforfalloDatum" minOccurs="0"/>
+						<xs:element name="betaldTill" type="formatVerksamhetsDatum" minOccurs="0"/>
+						<xs:element name="faktureradTill" type="formatVerksamhetsDatum" minOccurs="0"/>
+						<xs:element name="tryggadIEgenRegi" type="xs:boolean" minOccurs="0"/>
+						<xs:element name="arNastlad" type="xs:boolean" minOccurs="0"/>
+						<xs:element name="arPantsatt" type="xs:boolean" minOccurs="0"/>
+						<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+						<xs:element name="avtalskoppling" minOccurs="0">
+							<xs:complexType>
+								<xs:all>
+									<xs:element name="avtalsid" type="formatText" minOccurs="0"/>
+									<xs:element name="avtalsnummer" type="formatText" minOccurs="0"/>
+									<xs:element name="avtalsnamn" type="formatText" minOccurs="0"/>
+									<xs:element name="affarsnamn" type="formatText" minOccurs="0"/>
+									<xs:element name="affarstyp" type="formatText" minOccurs="0"/>
+									<xs:element name="kategoriFormansgrupp" type="formatText" minOccurs="0"/>
+									<xs:element name="kategoriFormansgruppNummer" type="formatText" minOccurs="0"/>
+									<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+								</xs:all>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="paketeringskoppling" minOccurs="0">
+							<xs:complexType>
+								<xs:all>
+									<xs:element name="forsakringspaketeringskod" type="formatText" minOccurs="0"/>
+									<xs:element name="beskrivning" type="formatText" minOccurs="0"/>
+									<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+								</xs:all>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="kollektivavtalskoppling" minOccurs="0">
+							<xs:complexType>
+								<xs:all>
+									<xs:element name="arKollektivavtalad" type="xs:boolean" minOccurs="0"/>
+									<xs:element name="speglarKollektivavtal" type="xs:boolean" minOccurs="0"/>
+									<xs:element name="avtalsomrade" type="formatText" minOccurs="0"/>
+									<xs:element name="avdelning" type="formatText" minOccurs="0"/>
+									<xs:element name="kollektivavtal" type="formatText" minOccurs="0"/>
+									<xs:element name="kollektivavtalsspecifikAnstallningskategori" type="formatText" minOccurs="0"/>
+									<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+								</xs:all>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="produktkoppling" minOccurs="0">
+							<xs:complexType>
+								<xs:all>
+									<xs:element name="produktid" type="formatText" minOccurs="0"/>
+									<xs:element name="produktkod" type="formatText" minOccurs="0"/>
+									<xs:element name="produktnamn" type="formatText" minOccurs="0"/>
+									<xs:element name="produktdelid" type="formatText" minOccurs="0"/>
+									<xs:element name="produktdelkod" type="formatText" minOccurs="0"/>
+									<xs:element name="produktdelnamn" type="formatText" minOccurs="0"/>
+									<xs:element name="referensTillProduktbeskrivning" type="formatText" minOccurs="0"/>
+									<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+								</xs:all>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="tidigareIdentitet" minOccurs="0" maxOccurs="unbounded">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="forsakringsnummer" type="formatText" minOccurs="0"/>
+									<xs:element name="arErsatt" type="xs:boolean" minOccurs="0"/>
+									<xs:element name="giltigTom" type="formatVerksamhetsDatum" minOccurs="0"/>
+									<xs:element name="anledningTillIdentitetsforandring" type="formatText" minOccurs="0"/>
+									<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+								</xs:sequence>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="underliggandeForsakring" minOccurs="0">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="forsakringsnummer" type="formatText" minOccurs="0" maxOccurs="unbounded"/>
+								</xs:sequence>
+							</xs:complexType>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="fullmaktsinformation" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="fullmakt" minOccurs="0" maxOccurs="unbounded">
+							<xs:complexType>
+								<xs:all>
+									<xs:element name="typAvFullmakt" type="formatText" minOccurs="0"/>
+									<xs:element name="fullmaktsniva" type="formatText" minOccurs="0"/>
+									<xs:element name="forsakringsmaklarkod" type="formatText" minOccurs="0"/>
+									<xs:element name="forsakringsmaklarbolagskod" type="formatText" minOccurs="0"/>
+									<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+								</xs:all>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="avgifter" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="forsakringsavgift" minOccurs="0">
+							<xs:complexType>
+								<xs:all>
+									<xs:element name="avgift" type="xs:decimal" minOccurs="0"/>
+									<xs:element name="periodicitet" type="formatText" minOccurs="0"/>
+									<xs:element name="debiteringsmetod" type="formatText" minOccurs="0"/>
+									<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+								</xs:all>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="premieavgift" minOccurs="0" maxOccurs="unbounded">
+							<xs:complexType>
+								<xs:all>
+									<xs:element name="avgift" type="xs:decimal" minOccurs="0"/>
+									<xs:element name="avgiftProcent" type="formatText" minOccurs="0"/>
+									<xs:element name="gallerForPremietyp" type="formatText" minOccurs="0"/>
+									<xs:element name="debiteringsmetod" type="formatText" minOccurs="0"/>
+									<xs:element name="gallerForPremiedelkod" type="formatText" minOccurs="0"/>
+									<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+								</xs:all>
+							</xs:complexType>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="grupperingar" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="momentgrupp" minOccurs="0" maxOccurs="unbounded">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="id" type="formatText" minOccurs="0"/>
+									<xs:element name="typAvMomentgrupp" type="formatText" minOccurs="0"/>
+									<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+									<xs:element name="ingaendeMoment" minOccurs="0" maxOccurs="unbounded">
+										<xs:complexType>
+											<xs:all>
+												<xs:element name="momentid" type="formatText" minOccurs="0"/>
+												<xs:element name="ordningInomGrupp" type="formatText" minOccurs="0"/>
+												<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+											</xs:all>
+										</xs:complexType>
+									</xs:element>
+								</xs:sequence>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="beloppgrupp" minOccurs="0" maxOccurs="unbounded">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="id" type="formatText" minOccurs="0"/>
+									<xs:element name="typAvBeloppFormansgrupp" type="formatText" minOccurs="0"/>
+									<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+									<xs:element name="ingaendeBelopp" minOccurs="0" maxOccurs="unbounded">
+										<xs:complexType>
+											<xs:all>
+												<xs:element name="beloppid" type="formatText" minOccurs="0"/>
+												<xs:element name="formansid" type="formatText" minOccurs="0"/>
+												<xs:element name="ordningInomGrupp" type="formatText" minOccurs="0"/>
+												<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+											</xs:all>
+										</xs:complexType>
+									</xs:element>
+								</xs:sequence>
+							</xs:complexType>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="premieforfarande" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="status" type="formatText" minOccurs="0"/>
+						<xs:element name="typAvPremieforfarande" type="formatText" minOccurs="0"/>
+						<xs:element name="externtPremiesatt" type="xs:boolean" minOccurs="0"/>
+						<xs:element name="typAvPremieplan" type="formatText" minOccurs="0"/>
+						<xs:element name="betalningssatt" type="formatText" minOccurs="0"/>
+						<xs:element name="valuta" type="formatValutaIsoKod" minOccurs="0"/>
+						<xs:element name="inbetalningstermin" type="formatText" minOccurs="0"/>
+						<xs:element name="inbetalningsterminStartmanad" type="formatText" minOccurs="0"/>
+						<xs:element name="inbetalningstillfalleRelativtTermin" type="formatText" minOccurs="0"/>
+						<xs:element name="indexeringstyp" type="formatText" minOccurs="0"/>
+						<xs:element name="slutdatumPremie" type="formatVerksamhetsDatum" minOccurs="0"/>
+						<xs:element name="externPremiesattare" type="strukturOrganisation" minOccurs="0"/>
+						<xs:element name="kommandePremie" type="strukturPremieKommande" minOccurs="0" maxOccurs="2"/>
+						<xs:element name="senastePremie" type="strukturPremieSenaste" minOccurs="0" maxOccurs="2"/>
+						<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="premiehistorik" type="strukturPremieHistorik" minOccurs="0"/>
+			<xs:element name="undantag" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="uppgifterUtelamnas" type="xs:boolean" minOccurs="0"/>
+						<xs:element name="standardkod" type="formatText" minOccurs="0"/>
+						<xs:element name="internkod" type="formatText" minOccurs="0"/>
+						<xs:element name="extraInformation" type="formatText" minOccurs="0"/>
+						<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+						<xs:element name="ingaendeMoment" minOccurs="0">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="id" type="formatText" minOccurs="0" maxOccurs="unbounded"/>
+									<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+								</xs:sequence>
+							</xs:complexType>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="formansgrundandeUppgifter" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="prognosstart" type="formatText" minOccurs="0"/>
+						<xs:element name="anstalldAllaDagarUnderPrognosaret" type="xs:boolean" minOccurs="0"/>
+						<xs:element name="anslutningsar" type="formatText" minOccurs="0"/>
+						<xs:element name="avtaladPensionsalder" type="formatText" minOccurs="0"/>
+						<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+						<xs:element name="loneuppgifter" minOccurs="0">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="loneuppgift" minOccurs="0" maxOccurs="unbounded">
+										<xs:complexType>
+											<xs:sequence>
+												<xs:element name="lonetyp" type="formatText" minOccurs="0"/>
+												<xs:element name="ar" type="xs:integer" minOccurs="0"/>
+												<xs:element name="pensionsalder" type="formatText" minOccurs="0"/>
+												<xs:element name="belopp" type="xs:decimal" minOccurs="0"/>
+												<xs:element name="datum" type="formatVerksamhetsDatum" minOccurs="0"/>
+												<xs:element name="valuta" type="formatValutaIsoKod" minOccurs="0"/>
+												<xs:element name="loneperiod" type="formatText" minOccurs="0"/>
+												<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+												<xs:element name="lonedel" minOccurs="0" maxOccurs="unbounded">
+													<xs:complexType>
+														<xs:all>
+															<xs:element name="typAvLonedel" type="formatText" minOccurs="0"/>
+															<xs:element name="belopp" type="xs:decimal" minOccurs="0"/>
+															<xs:element name="datum" type="formatVerksamhetsDatum" minOccurs="0"/>
+															<xs:element name="valuta" type="formatValutaIsoKod" minOccurs="0"/>
+															<xs:element name="loneperiod" type="formatText" minOccurs="0"/>
+															<xs:element name="arOverenskommenKapklPfa" type="xs:boolean" minOccurs="0"/>
+															<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+														</xs:all>
+													</xs:complexType>
+												</xs:element>
+											</xs:sequence>
+										</xs:complexType>
+									</xs:element>
+								</xs:sequence>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="formanspaverkandeVal" minOccurs="0">
+							<xs:complexType>
+								<xs:all>
+									<xs:element name="avstaendeAvFamiljepension" type="xs:boolean" minOccurs="0"/>
+									<xs:element name="datumForAvstaendeAvFamiljepension" type="formatVerksamhetsDatum" minOccurs="0"/>
+									<xs:element name="alternativLosningVald" type="xs:boolean" minOccurs="0"/>
+									<xs:element name="xtpkIngarIAlternativLosning" type="xs:boolean" minOccurs="0"/>
+									<xs:element name="utlandskomplettering" type="xs:boolean" minOccurs="0"/>
+									<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+								</xs:all>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="lonesankningsfribrev" minOccurs="0">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="lonesankningsfribrevFinns" type="xs:boolean" minOccurs="0"/>
+									<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+									<xs:element name="lonesankningsfribrev" minOccurs="0" maxOccurs="2">
+										<xs:complexType>
+											<xs:all>
+												<xs:element name="lonesankningsfribrevPaverkarFormanAvTypen" type="formatText" minOccurs="0"/>
+												<xs:element name="belopp" type="xs:decimal" minOccurs="0"/>
+												<xs:element name="datum" type="formatVerksamhetsDatum" minOccurs="0"/>
+												<xs:element name="valuta" type="formatValutaIsoKod" minOccurs="0"/>
+												<xs:element name="konsumeringskonstant" type="formatText" minOccurs="0"/>
+												<xs:element name="tillampningsspecifiktTillagg" type="strukturTillampningspecifikt" minOccurs="0"/>
+											</xs:all>
+										</xs:complexType>
+									</xs:element>
+								</xs:sequence>
+							</xs:complexType>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="moment" type="strukturMoment" minOccurs="0" maxOccurs="unbounded"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:element name="mislife">
+		<xs:complexType>
+			<xs:sequence>
+				<xs:element name="filinformation" type="strukturFilinformation" maxOccurs="1"/>
+				<xs:element name="utelamnat" type="strukturUtelamnat" minOccurs="0"/>
+				<xs:element name="forsakring" type="strukturForsakring" minOccurs="0" maxOccurs="unbounded"/>
+			</xs:sequence>
+			<xs:attribute name="version" type="formatMislifeVersion" use="required"/>
+			<xs:attribute name="implementation" use="required">
+				<xs:simpleType>
+					<xs:restriction base="xs:NMTOKEN">
+						<xs:enumeration value="1.2.0"/>
+						<xs:enumeration value="1.2.1"/>
+						<xs:enumeration value="1.2.2"/>
+						<xs:enumeration value="1.2.3"/>
+						<xs:enumeration value="1.2.4"/>
+						<xs:enumeration value="1.2.5"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:attribute>
+		</xs:complexType>
+	</xs:element>
+</xs:schema>

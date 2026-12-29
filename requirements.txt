@@ -1,1 +1,5 @@
-streamlit
+streamlit>=1.52
+pandas>=2.2
+fpdf2>=2.8
+lxml>=5.3
+cryptography>=43
