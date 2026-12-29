@@ -25,6 +25,7 @@ Välj **Starta demo** för en påhittad byrå. Där kan du logga in som förmedl
 | Administration | Hela beståndet, frågor till bolag via SSEK och inläsning av MIS Life-filer. |
 | Personal | Personalrapporter från företagskunder och veckovis avstämning mot MIS Life. |
 | Provision | Jämför utbetald provision med avtalade villkor och visar vad som saknas. |
+| Rapporter | Standardrapport för försäkringar och egna rapporter med valfria kolumner, filter och summering. Export till Excel och CSV. |
 | Byrån | Medarbetare, utbildningstimmar, inläsning av bestånd från andra system och kontroll av låsta dokument. |
 
 ## Standarder
@@ -57,11 +58,27 @@ Avstämningen körs första gången någon loggar in varje vecka, mot de uppgift
 
 Med `--hamta` läses bolagens svar in utan granskning. Varje företag behöver en giltig fullmakt.
 
+## Rapporter
+
+**Försäkringsrapport** är standard att utgå från. Lägg till och ta bort kolumner, filtrera, sortera och summera, och spara resultatet som en egen rapport. En rapport kan delas med byrån, men var och en ser bara sina egna kunder i den.
+
+Områden och kolumner står i `formedla/rapportdata.py`. En ny datapunkt i systemet behöver läggas till där för att synas i rapporterna. Lösenord, certifikat och innehållet i dokument går inte att ta ut.
+
+### Fråga med egna ord
+
+Med en nyckel till Claude API kan användaren ställa en fråga på svenska och få en rapport. Sätt miljövariabeln `ANTHROPIC_API_KEY` på servern. Utan nyckel fungerar allt annat som vanligt.
+
+- Till Claude går frågan, dagens datum och beskrivningen av tabellerna, aldrig uppgifter ur registret. Kända namn, personnummer, försäkringsnummer och e-postadresser i frågan byts mot platshållare. Felstavade namn och känsliga uppgifter i fritext kan ändå följa med.
+- SQL-frågan körs mot en tillfällig kopia i minnet med bara det användaren får se. Den kan bara läsa och avbryts efter fem sekunder.
+- Modellen är Claude Opus 5.6, som kräver att Anthropic får spara frågorna i 30 dagar. Om den avböjer en fråga prövas en annan Claude-modell automatiskt.
+- Kontrollera svaret. SQL-satsen visas under "Så räknades rapporten".
+
 ## Före skarp drift
 
 - **Lagring.** Data ligger okrypterad i en SQLite-fil (`data/formedla.db`, eller `FORMEDLA_DB`). Flytta till en databas med kryptering och backup inom EU. På Streamlit Community Cloud försvinner filen vid omstart.
 - **Inloggning.** Lösenord räcker inte. Lägg till BankID eller annan tvåfaktorsinloggning.
 - **Gallring.** Kunder kan arkiveras men inte gallras, och anställda som har slutat ligger kvar. Bestäm lagringstider först.
+- **Claude API.** Teckna personuppgiftsbiträdesavtal och bedöm överföring till land utanför EU innan nyckeln läggs in.
 - **Regelverk.** Kraven i rådgivningsflödet är en tolkning av FFFS 2018:10 och branschpraxis. Låt en compliance-ansvarig granska dem.
 - **Underskrift.** Kunden kan inte signera elektroniskt. Kontrollsumman visar om ett låst dokument har ändrats, men är ingen underskrift.
 

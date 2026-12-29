@@ -5,7 +5,7 @@ from functools import partial
 import streamlit as st
 
 from formedla import avstamning, demo, regler, tjanst as t, ui
-from formedla.sidor import administration, byran, idag, kunder, offerter, personal, prognos, provision, radgivning
+from formedla.sidor import administration, byran, idag, kunder, offerter, personal, prognos, provision, radgivning, rapporter
 
 INAKTIV_SEKUNDER = 60 * 60
 
@@ -79,7 +79,8 @@ def main():
         ("prognoser", prognos, "Prognoser", "monitoring"), ("offerter", offerter, "Offerter", "compare_arrows"),
         ("administration", administration, "Administration", "folder_managed"),
         ("personal", personal, "Personal", "badge"),
-        ("provision", provision, "Provision", "payments"), ("byran", byran, "Byrån", "apartment"),
+        ("provision", provision, "Provision", "payments"),
+        ("rapporter", rapporter, "Rapporter", "table_view"), ("byran", byran, "Byrån", "apartment"),
     ]:
         ui.SIDOR[nyckel] = st.Page(partial(modul.visa, anv), title=namn, icon=f":material/{ikon}:", url_path=nyckel,
                                    default=nyckel == "idag")

@@ -86,3 +86,24 @@ def staplar(rader: list[dict]):
                                tooltip=["Innehav", "Värde", "Andel"])
     return _stil(bas.mark_bar(size=18, cornerRadiusEnd=4, color=FARGER[0]) +
                  bas.mark_text(align="left", dx=6, color=TEXT, fontSize=12).encode(text="Värde:N"), 34 * len(df) + 10)
+
+
+def rapport(rader: list[tuple], typ: str, etikett: str, varde: str):
+    """Diagram till en rapport. rader: (etikett, tal). typ: staplar eller linje."""
+    df = pd.DataFrame([{"n": str(n), "v": float(v), "text": f"{v:,.0f}".replace(",", "\u00a0") if abs(v) >= 100
+                        else f"{v:g}".replace(".", ",")} for n, v in rader])
+    visa = [alt.Tooltip("n:N", title=etikett), alt.Tooltip("text:N", title=varde)]
+    if typ == "linje":
+        bas = alt.Chart(df).encode(x=alt.X("n:O", sort=None, axis=alt.Axis(title=None, labelAngle=0, labelOverlap=True)),
+                                   y=alt.Y("v:Q", axis=_y(varde)), tooltip=visa)
+        return _stil(bas.mark_line(strokeWidth=2, color=FARGER[0]) + bas.mark_point(size=70, filled=True, color=FARGER[0],
+                                                                                 opacity=1), 280)
+    y = alt.Y("n:N", sort=None, axis=alt.Axis(title=None, labelLimit=260, labelColor=TEXT, domain=False, ticks=False))
+    lo, hi = min(df["v"].min(), 0), max(df["v"].max(), 0)
+    luft = (hi - lo or 1) * 0.2
+    bas = alt.Chart(df).encode(y=y, x=alt.X("v:Q", axis=None, scale=alt.Scale(domain=[lo - (luft if lo < 0 else 0),
+                                                                                      hi + luft])), tooltip=visa)
+    return _stil(bas.mark_bar(size=18, cornerRadiusEnd=4, color=FARGER[0]) +
+                 bas.mark_text(align="left", dx=6, color=TEXT, fontSize=12).encode(
+                     text="text:N", x=alt.X("etikett:Q")).transform_calculate(etikett="max(datum.v, 0)"),
+                 34 * len(df) + 10)

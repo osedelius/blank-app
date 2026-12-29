@@ -122,6 +122,9 @@ CREATE TABLE IF NOT EXISTS avvikelse (
   status TEXT NOT NULL DEFAULT 'Öppen' CHECK (status IN ('Öppen','Hos kunden','Hos bolaget','Godkänd')),
   kommentar TEXT NOT NULL DEFAULT '', lost TEXT);
 CREATE UNIQUE INDEX IF NOT EXISTS ix_avvikelse_oppen ON avvikelse(kund_id, typ, idnr) WHERE lost IS NULL;
+CREATE TABLE IF NOT EXISTS rapport (
+  id INTEGER PRIMARY KEY, agare_id INTEGER NOT NULL REFERENCES anvandare(id), namn TEXT NOT NULL,
+  definition TEXT NOT NULL, delad INTEGER NOT NULL DEFAULT 0, andrad TEXT NOT NULL, UNIQUE (agare_id, namn));
 CREATE TABLE IF NOT EXISTS logg (
   id INTEGER PRIMARY KEY, tid TEXT NOT NULL, anvandare_id INTEGER REFERENCES anvandare(id),
   kund_id INTEGER REFERENCES kund(id), typ TEXT NOT NULL, text TEXT NOT NULL);

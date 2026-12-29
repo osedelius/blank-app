@@ -6,7 +6,7 @@ from streamlit.testing.v1 import AppTest
 
 from formedla import demo as d, tjanst as t
 
-SIDOR = ["idag", "kunder", "radgivning", "prognos", "offerter", "administration", "personal", "provision", "byran"]
+SIDOR = ["idag", "kunder", "radgivning", "prognos", "offerter", "administration", "personal", "provision", "rapporter", "byran"]
 
 
 def _sida(sida: str, anv_id: int):
@@ -62,3 +62,38 @@ def test_startsidan_laddas(demo):
     assert not at.exception
     next(b for b in at.button if b.label == "Prova som förmedlare").click().run()
     assert not at.exception and at.title[0].value == "Att göra"
+
+
+def test_rapportbyggaren(demo):
+    from formedla import rapport
+    _, elias = demo
+    for vald in [*rapport.STANDARD, "Ny rapport"]:
+        at = _oppna("rapporter", elias, rapport_val=vald)
+    at.selectbox[1].set_value("skador").run()
+    assert not at.exception and at.dataframe
+    at = _oppna("rapporter", elias)
+    kol = next(m for m in at.multiselect if m.label == "Kolumner")
+    kol.set_value([*kol.value[1:], "forsakringar.fondavgift"]).run()
+    assert not at.exception
+    df = at.dataframe[0].value
+    assert "Kund" not in df.columns and "Genomsnittlig fondavgift (%)" in df.columns
+    next(b for b in at.button if b.label == "Spara som ny").click().run()
+    assert not at.exception and at.session_state["rapport_val"].startswith("id")
+    assert "Genomsnittlig fondavgift (%)" in at.dataframe[0].value.columns
+    assert rapport.sparade(elias)[0]["namn"] == "Försäkringsrapport, egen"
+    next(b for b in at.button if b.label == "Först").click().run()
+    assert not at.exception
+
+
+def test_fraga_med_egna_ord_i_sidan(demo, monkeypatch):
+    from test_rapport import Klient
+
+    from formedla import text2sql
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "x")
+    monkeypatch.setattr(text2sql, "_klient", lambda: Klient({
+        "sql": 'SELECT bolag AS Bolag, SUM(kapital) AS "Kapital (kr)" FROM forsakringar GROUP BY 1', "diagram": "staplar",
+        "diagram_etikett": "Bolag", "diagram_varde": "Kapital (kr)", "titel": "Kapital per bolag"}))
+    at = _oppna("rapporter", demo[1])
+    next(x for x in at.text_input if x.label == "Vad vill du veta?").set_value("Kapital per bolag?")
+    next(b for b in at.button if b.label == "Skapa rapport").click().run()
+    assert not at.exception and "Kapital per bolag" in [s.value for s in at.subheader]

@@ -326,13 +326,13 @@ def kapital(fors: list[dict]) -> dict:
         for m in f["detaljer"]["moment"]:
             for k in m["kapitaldelar"]:
                 delar.append(k)
-                bas = {"forsakring": namn(f), "forvaltning": k["forvaltning"] or "Anges inte", "typ": "", "isin": "",
+                bas = {"forsakring": namn(f), "forvaltning": k["forvaltning"] or "Anges inte", "typ": "", "isin": "", "antal": "",
                        "avgift": None, "premieandel": None, "utveckling": None, "datum": k["datum"]}
                 for i in k["innehav"]:
                     if i["varde"] is None:
                         continue
                     rader.append(bas | {
-                        "namn": i["namn"], "typ": i["typ"], "isin": i["isin"], "varde": i["varde"], "avgift": i["avgift"],
+                        "namn": i["namn"], "typ": i["typ"], "isin": i["isin"], "antal": i["antal"], "varde": i["varde"], "avgift": i["avgift"],
                         "premieandel": i["premieandel"], "datum": i["datum"] or k["datum"],
                         "utveckling": i["varde"] - i["anskaffning"] if i["anskaffning"] is not None else None})
                 rest = k["belopp"] - sum(i["varde"] or 0 for i in k["innehav"])
